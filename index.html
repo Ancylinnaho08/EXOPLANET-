@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exoplanet detector</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --space-dark: #0b0b2d;
+            --space-medium: #1a1a4a;
+            --space-light: #2a2a6a;
+            --accent-blue: #2575fc;
+            --accent-purple: #6a11cb;
+            --text-light: #ffffff;
+            --text-dim: #b0b0d0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--space-dark) 0%, var(--space-medium) 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 0;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, var(--accent-purple) 0%, var(--accent-blue) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.8;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card h2 {
+            margin-bottom: 15px;
+            color: var(--accent-blue);
+            display: flex;
+            align-items: center;
+        }
+
+        .card h2 i {
+            margin-right: 10px;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        input,
+        select,
+        button {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.3);
+            color: var(--text-light);
+            font-size: 1rem;
+        }
+
+        button {
+            background: linear-gradient(90deg, var(--accent-purple) 0%, var(--accent-blue) 100%);
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .result-item {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid var(--accent-blue);
+        }
+
+        .result-item h3 {
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .chart-container {
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            border-bottom: 3px solid var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .exoplanet-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .exoplanet-card {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            transition: transform 0.3s;
+        }
+
+        .exoplanet-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .exoplanet-card h3 {
+            color: var(--accent-blue);
+            margin-bottom: 10px;
+        }
+
+        .exoplanet-property {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid var(--accent-blue);
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-dim);
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+
+            <h1>EXO-PLANET DETECTOR</h1>
+            <p>"Exploring the cosmos through legacy of Kepler"</p>
+            <P>Spotting and analyzing planets beyond our solar system using simulated radial velocity data and
+                periodogram analysis.</P>
+        </header>
+
+        <div class="tabs">
+            <div class="tab active" data-tab="simulation">Exoplanet Simulation</div>
+            <div class="tab" data-tab="catalog">Exoplanet Catalogue</div>
+            <div class="tab" data-tab="about">About</div>
+        </div>
+
+        <div class="tab-content active" id="simulation">
+            <div class="card">
+                <h2>Simulation Parameters</h2>
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="period">Orbital Period (days)</label>
+                        <input type="range" id="period" min="1" max="100" value="15">
+                        <span id="period-value">15 days</span>
+                    </div>
+
+                    <div class="control-group">
+                        <label for="amplitude">Radial Velocity Amplitude (m/s)</label>
+                        <input type="range" id="amplitude" min="10" max="100" value="50">
+                        <span id="amplitude-value">50 m/s</span>
+                    </div>
+
+                    <div class="control-group">
+                        <label for="noise">Noise Level</label>
+                        <input type="range" id="noise" min="1" max="20" value="5">
+                        <span id="noise-value">5</span>
+                    </div>
+
+                    <div class="control-group">
+                        <label for="points">Data Points</label>
+                        <input type="range" id="points" min="20" max="200" value="100">
+                        <span id="points-value">100</span>
+                    </div>
+                </div>
+
+                <button id="simulate-btn">Run Simulation</button>
+            </div>
+
+            <div class="card">
+                <h2>Analysis Results</h2>
+                <div class="results">
+                    <div class="result-item">
+                        <h3>Detected Period</h3>
+                        <p id="detected-period">-</p>
+                    </div>
+
+                    <div class="result-item">
+                        <h3>Periodogram Power</h3>
+                        <p id="periodogram-power">-</p>
+                    </div>
+
+                    <div class="result-item">
+                        <h3>Estimated Planet Mass</h3>
+                        <p id="planet-mass">-</p>
+                    </div>
+
+                    <div class="result-item">
+                        <h3>Confidence Level</h3>
+                        <p id="confidence">-</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Visualizations</h2>
+                <div class="chart-container">
+                    <canvas id="radialVelocityChart"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="periodogramChart"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="phaseFoldedChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-content" id="catalog">
+            <div class="card">
+                <h2>Firm Exoplanets</h2>
+                <p>Browse through a catalog of confirmed exoplanets discovered by astronomers.</p>
+
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="filter-type">Filter by Discovery Method</label>
+                        <select id="filter-type">
+                            <option value="all">All Methods</option>
+                            <option value="Radial Velocity">Radial Velocity</option>
+                            <option value="Transit">Transit</option>
+                            <option value="Imaging">Direct Imaging</option>
+                            <option value="Microlensing">Microlensing</option>
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <label for="search">Search by Name</label>
+                        <input type="text" id="search" placeholder="e.g., Kepler-186f">
+                    </div>
+                </div>
+
+                <div id="Catalogue-results" class="exoplanet-grid">
+                    <!-- Exoplanet cards will be inserted here -->
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-content" id="about">
+            <div class="card">
+                <h2>About Exoplanet Finder</h2>
+                <p>Welcome to Exoplanet Detector, a space dedicated to exploring worlds beyond our solar system. Our
+                    mission is to make the fascinating science of exoplanet detection accessible to everyone-from
+                    curious students to space enthusiasts.Exoplanets are planets that orbit stars outside our solar
+                    system, and their discovery has transformed our understanding of the universe. Detecting these
+                    distant worlds is no simple task. Scientists use advanced techniques such as the Transit Method,
+                    Radial Velocity Method, and Direct Imaging to uncover these hidden planets light-years away.</p>
+
+
+                <h3>Aim</h3>
+                <p>Through our platform, we aim to:
+
+                    Share knowledge about the latest detection methods and discoveries.
+
+                    Provide resources for learners and innovators.
+
+                    Inspire curiosity about the possibility of life beyond Earth.
+
+                    At Exoplanet Detector, we believe that every new discovery brings us one step closer to answering
+                    the age-old question: Are we alone in the universe?</p>
+                <h3>The Algorithm</h3>
+                <p>The application uses a Lomb-Scargle periodogram to detect periodic signals in the radial velocity
+                    data. This method is particularly effective for unevenly spaced observations, which is common in
+                    astronomical data collection.</p>
+
+                <h3>Limitations</h3>
+                <p>This simulation simplifies many aspects of real exoplanet detection. In practice, astronomers must
+                    account for various sources of noise, stellar activity, and multiple planet systems.</p>
+            </div>
+        </div>
+
+        <footer>
+            <p>keplersheirs@gmail.com</p>
+            <p>Building an innovative Exoplanet Detector that uses modern detection techniques to identify distant
+                worlds beyond our solar system.</p>
+        </footer>
+    </div>
+
+    <script>
+        // Tab functionality
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Remove active class from all tabs and contents
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+                // Add active class to clicked tab and corresponding content
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab).classList.add('active');
+
+                // Load catalog if needed
+                if (tab.dataset.tab === 'catalog' && document.getElementById('catalog-results').children.length === 0) {
+                    loadExoplanetCatalog();
+                }
+            });
+        });
+
+        // Update slider values
+        document.getElementById('period').addEventListener('input', function () {
+            document.getElementById('period-value').textContent = this.value + ' days';
+        });
+
+        document.getElementById('amplitude').addEventListener('input', function () {
+            document.getElementById('amplitude-value').textContent = this.value + ' m/s';
+        });
+
+        document.getElementById('noise').addEventListener('input', function () {
+            document.getElementById('noise-value').textContent = this.value;
+        });
+
+        document.getElementById('points').addEventListener('input', function () {
+            document.getElementById('points-value').textContent = this.value;
+        });
+
+        // Chart instances
+        let radialVelocityChart, periodogramChart, phaseFoldedChart;
+
+        // Initialize charts
+        function initializeCharts() {
+            const ctx1 = document.getElementById('radialVelocityChart').getContext('2d');
+            const ctx2 = document.getElementById('periodogramChart').getContext('2d');
+            const ctx3 = document.getElementById('phaseFoldedChart').getContext('2d');
+
+            radialVelocityChart = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Radial Velocity',
+                        data: [],
+                        borderColor: '#2575fc',
+                        backgroundColor: 'rgba(37, 117, 252, 0.1)',
+                        tension: 0.4,
+                        pointRadius: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Time (days)'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Radial Velocity (m/s)'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#ffffff'
+                            }
+                        }
+                    }
+                }
+            });
+
+            periodogramChart = new Chart(ctx2, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Periodogram Power',
+                        data: [],
+                        borderColor: '#6a11cb',
+                        backgroundColor: 'rgba(106, 17, 203, 0.1)',
+                        tension: 0.1,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'logarithmic',
+                            title: {
+                                display: true,
+                                text: 'Period (days)'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Power'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#ffffff'
+                            }
+                        }
+                    }
+                }
+            });
+
+            phaseFoldedChart = new Chart(ctx3, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Phase-folded Data',
+                        data: [],
+                        borderColor: '#ff6b6b',
+                        backgroundColor: 'rgba(255, 107, 107, 0.5)',
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Phase'
+                            },
+                            min: 0,
+                            max: 1,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Radial Velocity (m/s)'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#ffffff'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Simulate radial velocity data (JavaScript implementation of your Python code)
+        function simulateRadialVelocityData(period, amplitude, noiseLevel, nPoints) {
+            const time = [];
+            const radialVelocity = [];
+            const wavelengthShift = [];
+
+            for (let i = 0; i < nPoints; i++) {
+                const t = (i / nPoints) * 100; // Time from 0 to 100 days
+                const vRad = amplitude * Math.sin(2 * Math.PI * t / period);
+                const noise = (Math.random() - 0.5) * 2 * noiseLevel;
+
+                // Wavelength shift: Δλ/λ = v/c
+                const c = 299792.458; // speed of light in km/s
+                const wavelengthShiftValue = (vRad + noise) / c;
+
+                time.push(t);
+                radialVelocity.push(vRad + noise);
+                wavelengthShift.push(wavelengthShiftValue * 500); // Assuming 500nm reference wavelength
+            }
+
+            return { time, radialVelocity, wavelengthShift };
+        }
+
+        // Lomb-Scargle periodogram implementation in JavaScript
+        function lombScarglePeriodogram(time, radialVelocity, minPeriod = 1, maxPeriod = 100, nFrequencies = 1000) {
+            const frequencies = [];
+            const power = [];
+
+            const minFreq = 1 / maxPeriod;
+            const maxFreq = 1 / minPeriod;
+
+            for (let i = 0; i < nFrequencies; i++) {
+                const freq = minFreq + (maxFreq - minFreq) * i / (nFrequencies - 1);
+                frequencies.push(freq);
+
+                // Calculate Lomb-Scargle power for this frequency
+                let tau = 0;
+                let sumCos = 0;
+                let sumSin = 0;
+
+                for (let j = 0; j < time.length; j++) {
+                    const angle = 2 * Math.PI * freq * time[j];
+                    sumCos += Math.cos(angle);
+                    sumSin += Math.sin(angle);
+                }
+
+                tau = Math.atan2(sumSin, sumCos) / (2 * Math.PI * freq);
+
+                let sumC = 0, sumS = 0, sumYY = 0;
+                const meanV = radialVelocity.reduce((a, b) => a + b, 0) / radialVelocity.length;
+
+                for (let j = 0; j < time.length; j++) {
+                    const angle = 2 * Math.PI * freq * (time[j] - tau);
+                    const y = radialVelocity[j] - meanV;
+
+                    sumC += y * Math.cos(angle);
+                    sumS += y * Math.sin(angle);
+                    sumYY += y * y;
+                }
+
+                const powerValue = (sumC * sumC + sumS * sumS) / (2 * sumYY);
+                power.push(powerValue);
+            }
+
+            const periods = frequencies.map(f => 1 / f);
+            return { periods, power };
+        }
+
+        // Find the best period from the periodogram
+        function findBestPeriod(periods, power) {
+            let maxPower = -1;
+            let bestPeriod = 0;
+            let maxIndex = -1;
+
+            for (let i = 0; i < power.length; i++) {
+                if (power[i] > maxPower) {
+                    maxPower = power[i];
+                    bestPeriod = periods[i];
+                    maxIndex = i;
+                }
+            }
+
+            return { bestPeriod, maxPower, maxIndex };
+        }
+
+        // Calculate planet mass estimate
+        function calculatePlanetMass(amplitude, period, stellarMass = 1.0) {
+            // Simplified mass estimation based on radial velocity amplitude
+            const minMassJupiter = amplitude * Math.pow(period / 365.25, 1 / 3) * Math.pow(stellarMass, 2 / 3) / 28.4;
+            return minMassJupiter;
+        }
+
+        // Run the simulation
+        document.getElementById('simulate-btn').addEventListener('click', function () {
+            // Get parameters from sliders
+            const period = parseFloat(document.getElementById('period').value);
+            const amplitude = parseFloat(document.getElementById('amplitude').value);
+            const noiseLevel = parseFloat(document.getElementById('noise').value);
+            const nPoints = parseInt(document.getElementById('points').value);
+
+            // Simulate data
+            const data = simulateRadialVelocityData(period, amplitude, noiseLevel, nPoints);
+
+            // Calculate periodogram
+            const periodogram = lombScarglePeriodogram(data.time, data.radialVelocity);
+
+            // Find best period
+            const { bestPeriod, maxPower } = findBestPeriod(periodogram.periods, periodogram.power);
+
+            // Calculate planet mass
+            const planetMass = calculatePlanetMass(amplitude, bestPeriod);
+
+            // Update results
+            document.getElementById('detected-period').textContent = bestPeriod.toFixed(2) + ' days';
+            document.getElementById('periodogram-power').textContent = maxPower.toFixed(3);
+            document.getElementById('planet-mass').textContent = planetMass.toFixed(2) + ' Jupiter masses';
+
+            // Determine confidence level
+            let confidence = 'Low';
+            if (maxPower > 0.8) confidence = 'High';
+            else if (maxPower > 0.5) confidence = 'Medium';
+            document.getElementById('confidence').textContent = confidence;
+
+            // Update charts
+            updateCharts(data, periodogram, bestPeriod);
+        });
+
+        // Update charts with new data
+        function updateCharts(data, periodogram, bestPeriod) {
+            // Radial velocity chart
+            radialVelocityChart.data.labels = data.time.map(t => t.toFixed(1));
+            radialVelocityChart.data.datasets[0].data = data.radialVelocity;
+            radialVelocityChart.update();
+
+            // Periodogram chart
+            periodogramChart.data.labels = periodogram.periods;
+            periodogramChart.data.datasets[0].data = periodogram.power;
+            periodogramChart.update();
+
+            // Phase-folded chart
+            const phaseData = [];
+            for (let i = 0; i < data.time.length; i++) {
+                const phase = (data.time[i] % bestPeriod) / bestPeriod;
+                phaseData.push({ x: phase, y: data.radialVelocity[i] });
+            }
+            phaseFoldedChart.data.datasets[0].data = phaseData;
+            phaseFoldedChart.options.scales.x.title.text = `Phase (Period: ${bestPeriod.toFixed(2)} days)`;
+            phaseFoldedChart.update();
+        }
+
+        // Load exoplanet catalog
+        function loadExoplanetCatalog() {
+            const catalogResults = document.getElementById('catalog-results');
+            catalogResults.innerHTML = '<div class="loading"><div class="spinner"></div><p>Loading exoplanet data...</p></div>';
+
+            // Sample exoplanet data (in a real app, this would come from an API)
+            setTimeout(() => {
+                const exoplanets = [
+                    { name: "TRAPPIST-1e", method: "Transit", period: 6.1, mass: 0.69, distance: 39.5 },
+                    { name: "Proxima Centauri b", method: "Radial Velocity", period: 11.2, mass: 1.27, distance: 4.24 },
+                    { name: "Kepler-186f", method: "Transit", period: 129.9, mass: 1.71, distance: 492 },
+                    { name: "HD 209458 b", method: "Transit", period: 3.5, mass: 0.73, distance: 159 },
+                    { name: "51 Pegasi b", method: "Radial Velocity", period: 4.2, mass: 0.47, distance: 50.9 },
+                    { name: "GJ 1214 b", method: "Transit", period: 1.58, mass: 6.55, distance: 48 },
+                    { name: "WASP-12b", method: "Transit", period: 1.09, mass: 1.47, distance: 870 },
+                    { name: "GJ 667 Cc", method: "Radial Velocity", period: 28.1, mass: 3.8, distance: 23.6 }
+                ];
+
+                displayExoplanets(exoplanets);
+            }, 1500);
+        }
+
+        // Display exoplanets in the catalog
+        function displayExoplanets(exoplanets) {
+            const catalogResults = document.getElementById('catalog-results');
+            const filterType = document.getElementById('filter-type').value;
+            const searchTerm = document.getElementById('search').value.toLowerCase();
+
+            // Filter exoplanets
+            let filteredExoplanets = exoplanets;
+
+            if (filterType !== 'all') {
+                filteredExoplanets = filteredExoplanets.filter(planet => planet.method === filterType);
+            }
+
+            if (searchTerm) {
+                filteredExoplanets = filteredExoplanets.filter(planet =>
+                    planet.name.toLowerCase().includes(searchTerm)
+                );
+            }
+
+            // Display results
+            if (filteredExoplanets.length === 0) {
+                catalogResults.innerHTML = '<p>No exoplanets found matching your criteria.</p>';
+                return;
+            }
+
+            catalogResults.innerHTML = '';
+
+            filteredExoplanets.forEach(planet => {
+                const planetCard = document.createElement('div');
+                planetCard.className = 'exoplanet-card';
+
+                planetCard.innerHTML = `
+                    <h3>${planet.name}</h3>
+                    <div class="exoplanet-property">
+                        <span>Discovery Method:</span>
+                        <span>${planet.method}</span>
+                    </div>
+                    <div class="exoplanet-property">
+                        <span>Orbital Period:</span>
+                        <span>${planet.period} days</span>
+                    </div>
+                    <div class="exoplanet-property">
+                        <span>Mass:</span>
+                        <span>${planet.mass} Earth masses</span>
+                    </div>
+                    <div class="exoplanet-property">
+                        <span>Distance:</span>
+                        <span>${planet.distance} light years</span>
+                    </div>
+                `;
+
+                catalogResults.appendChild(planetCard);
+            });
+        }
+
+        // Filter and search functionality for catalog
+        document.getElementById('filter-type').addEventListener('change', loadExoplanetCatalog);
+        document.getElementById('search').addEventListener('input', loadExoplanetCatalog);
+
+        // Initialize the application
+        window.addEventListener('DOMContentLoaded', () => {
+            initializeCharts();
+
+            // Run initial simulation
+            document.getElementById('simulate-btn').click();
+        });
+    </script>
+</body>
+
+</html>
